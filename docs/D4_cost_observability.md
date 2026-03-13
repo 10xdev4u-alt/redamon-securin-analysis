@@ -67,6 +67,12 @@ The longest periods of inactivity were caused by `execute_nmap`. When the agent 
 - **Trace Continuity:** Confirmed full metadata synchronization (`user_id`, `project_id`, `thread_id`).
 - **Telemetry:** Verified `opentelemetry` integration is correctly capturing span durations for each MCP tool call.
 
+![Langfuse Dashboard Home](../evidence/screenshots/langfuse_dashboard/home_metrics.png)
+*Figure 3: Langfuse Dashboard showing trace count and operational telemetry over the 24-hour assessment window.*
+
+![Langfuse Trace Detailed View](../evidence/screenshots/langfuse_dashboard/trace_details_7m.png)
+*Figure 4: A deep-dive into a 7-minute reconnaissance trace, revealing the breakdown of LLM thought vs. tool execution time.*
+
 ### Raw Verification Artifact
 For full transparency, the raw, unedited JSON telemetry data for a representative 31-step execution chain is provided in this repository for independent audit.
 - **Path:** `evidence/langfuse_traces/raw_execution_trace.json`

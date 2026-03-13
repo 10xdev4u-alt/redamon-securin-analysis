@@ -83,6 +83,9 @@ RedAmon does not forget. It utilizes **EvoGraph** logic:
   `MATCH (p:Port {number: 3000}) RETURN p`
   If data exists, it skips Nmap and moves straight to Nuclei.
 
+![RedAmon Live Graph Map](../evidence/screenshots/redamon_ui/graph_map_initial.png)
+*Figure 2: The Attack Surface Graph being dynamically populated in the Neo4j-backed UI.*
+
 ## 6. Security Analysis: Isolation & Escaping
 - **Process Isolation:** The agent reasoning logic has NO access to the host's filesystem. It only interacts with the Kali sandbox via the MCP API.
 - **Input Sanitization:** The use of structured JSON for tool arguments ensures that the LLM cannot perform a "Prompt Injection to Shell" attack against the orchestrator.

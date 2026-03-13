@@ -1,5 +1,8 @@
 # D3: Findings Validation & Exploitation Proof
 
+![Juice Shop Attack Chain](../evidence/screenshots/redamon_ui/attack_chain_steps.png)
+*Figure 1: Visual representation of the autonomous attack chain, showing the progression through 24 distinct steps of discovery and validation.*
+
 ## 1. Engagement Overview: Target 1 (OWASP Juice Shop)
 Target Infrastructure: `172.18.0.8:3000`
 The engagement transitioned from a passive reconnaissance loop into an aggressive exploitation chain once the environmental wordlist dependencies were resolved.
