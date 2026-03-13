@@ -354,10 +354,15 @@ services:
       MCP_NETWORK_RECON_URL: http://kali-sandbox:8000/sse
       MCP_NMAP_URL: http://kali-sandbox:8004/sse
       MCP_METASPLOIT_URL: http://kali-sandbox:8003/sse
+      MCP_NUCLEI_URL: http://kali-sandbox:8002/sse
       MCP_METASPLOIT_PROGRESS_URL: http://kali-sandbox:8013/progress
       MCP_HYDRA_PROGRESS_URL: http://kali-sandbox:8014/progress
       # Webapp API (internal docker network)
       WEBAPP_API_URL: http://webapp:3000
+      # Langfuse (Observability)
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://lang.secruin.cloud}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
