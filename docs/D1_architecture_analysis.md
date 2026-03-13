@@ -1,3 +1,11 @@
+---
+Name: Prince Raj  
+Year: 3rd Year, CSE  
+Institution: Sri Venkateswara College of Engineering (SVCE)  
+Project: RedAmon Deep Analysis (Securin AI Security Challenge)  
+Date: March 13, 2026  
+---
+
 # D1: Comprehensive Architecture & Agent Communication Analysis
 
 ## 1. Executive Summary: The RedAmon Engine

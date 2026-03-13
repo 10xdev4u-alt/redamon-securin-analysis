@@ -37,6 +37,7 @@ redamon-analysis/
 | **D4** | [Cost & Observability](docs/D4_cost_observability.md) | Token Tax analysis via Langfuse | [COMPLETE] |
 | **D4.5**| [Langfuse Deep Dive](docs/D4_langfuse_deep_dive.md) | Reverse-Engineering the SDK v4.0 Patch | [COMPLETE] |
 | **D5** | [Live Demo Script](docs/D5_demo_walkthrough.md) | Execution Narrative for Evaluators | [COMPLETE] |
+| **Final** | [Full Technical Report (PDF)](evidence/Securin_RedAmon_Report.pdf) | Compiled Analysis Deliverable | [READY] |
 
 ## 🚀 The Engineering Journey
 1. **Infrastructure Recovery:** Fixed container network routing to enable agent-to-target communication.
