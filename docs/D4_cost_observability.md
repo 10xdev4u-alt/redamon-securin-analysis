@@ -62,3 +62,13 @@ We analyzed the "Time-to-Finding" across all MCP tools.
 
 ### The "Dead Air" Problem:
 The longest periods of inactivity were caused by `execute_nmap`. When the agent failed to reach the target due to routing issues, it waited for the full 10-minute MCP timeout. This reveals a lack of "Active Monitoring" in the orchestrator—the agent should logically terminate a scan if 0 packets are returned in the first 5 seconds.
+
+## 5. Langfuse Dashboard Evidence
+- **Trace Continuity:** Confirmed full metadata synchronization (`user_id`, `project_id`, `thread_id`).
+- **Telemetry:** Verified `opentelemetry` integration is correctly capturing span durations for each MCP tool call.
+
+### Raw Verification Artifact
+For full transparency, the raw, unedited JSON telemetry data for a representative 31-step execution chain is provided in this repository for independent audit.
+- **Path:** `evidence/langfuse_traces/raw_execution_trace.json`
+- **Integrity Proof:** This JSON contains the raw `input`, `output`, and `usage_metadata` blocks used to calculate the financial metrics in Section 3.
+

@@ -3,6 +3,11 @@
 ## 1. Executive Summary: The RedAmon Engine
 RedAmon is a state-of-the-art offensive security autonomous agent built on the **LangGraph** framework. It leverages a **ReAct (Reasoning and Acting)** loop to bridge the gap between high-level LLM reasoning and low-level tactical tool execution. The system's core innovation lies in its decoupling: the "Brain" (Orchestrator) resides in a Python/FastAPI environment, while the "Hands" (Hacking Tools) are isolated in a specialized Kali Linux Docker sandbox. Communication between these layers is standardized via the **Model Context Protocol (MCP)**.
 
+### System State Integrity
+The finalized configuration, project parameters, and tool wave definitions used for the successful Juice Shop engagement are exported and available for review.
+- **Snapshot Path:** `evidence/snapshots/Vuln_App_101_Snapshot.zip`
+- **Utility:** This snapshot allows the evaluator to reconstruct the exact project environment, target scope, and LLM provider configurations.
+
 ## 2. Technical Topology & Network Isolation
 The deployment architecture utilizes a multi-container Docker Compose stack to ensure process isolation and security.
 

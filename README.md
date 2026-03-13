@@ -22,6 +22,8 @@ redamon-analysis/
 │   ├── D4_langfuse_deep_dive.md      # Engineering Report on SDK Patching
 │   └── D5_demo_walkthrough.md        # Script for Evaluator Presentation
 ├── evidence/                         # Logs & Trace Metadata
+│   ├── langfuse_traces/              # Raw JSON Telemetry Data
+│   └── snapshots/                    # RedAmon Project Export (ZIP)
 ├── findings/                         # Raw Scan Result Snippets
 └── redamon/                          # The Patched Target Repository
 ```
