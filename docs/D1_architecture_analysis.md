@@ -39,6 +39,9 @@ The deployment architecture utilizes a multi-container Docker Compose stack to e
 ## 3. The LangGraph State Machine Deep-Dive
 The agent's "Thinking" process is not linear; it is a cyclic directed graph. Every node in the graph is a Python function that consumes the current state and returns an updated one.
 
+![LangGraph Basic ReAct Loop](diagrams/langgraph_basic_loop.png)
+*Figure 1: The standard 2-step ReAct loop demonstrating the transition from Initialize -> Think -> Execute Tool -> Generate Response.*
+
 ### A. The Initialization Node
 - **Logic:** Loads the `UserLlmProvider` settings from Postgres.
 - **Guardrail Handshake:** Executes the `Target Guardrail` check. This node prevents the agent from targeting unauthorized public IPs. It resolves the target via reverse-DNS and checks against a blacklist of government and major tech domains.

@@ -20,6 +20,15 @@ RedAmon's reliance on the ReAct framework creates a significant "Token Tax."
 - **System Prompt Overhead:** Every time the agent "thinks," it sends ~17,000 characters of instructions to the LLM. This equates to ~20,000 tokens per iteration.
 - **Context Growth:** As the agent executes tools, the results are appended to the `messages` array. By Step 10 of an attack, the context window can exceed 50,000 tokens.
 
+### Context Scaling Visualized
+Below are representations of the agent's graph depth as execution scales.
+
+![Medium Recon Loop](diagrams/langgraph_recon_11.png)
+*Figure 1: An 11-iteration reconnaissance phase. Token usage scales linearly.*
+
+![Deep Exploit Loop](diagrams/langgraph_deep_scan_31.png)
+*Figure 2: A 31-iteration aggressive exploitation chain. At this depth, context window management and truncation become critical to prevent token limits.*
+
 ### Token Distribution (ASCII Visualization)
 ```text
   SOURCE            TOKENS USED   BAR CHART

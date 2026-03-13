@@ -16,6 +16,10 @@ A critical "Success-turned-Failure" occurred when Nmap misidentified the target 
 
 - **Observed Behavior:** Nmap reported: `3000/tcp filtered ppp`.
 - **Reasoning Loop Failure:** The LLM observed the `filtered` status. Because the system instructions prioritize "Stealth," the agent concluded that the port was behind a firewall and that further active probing was prohibited.
+
+![Early Exit Failure](diagrams/langgraph_init_fail.png)
+*Figure: The execution graph collapses immediately when stealth constraints hard-block active reconnaissance.*
+
 - **Remediation:** We injected a **Prompt Override** to disable the agent's internal "Stealth" safety check. We explicitly commanded it to assume port 3000 was a standard HTTP service and forced the use of the `-Pn` (No Ping) flag.
 
 ## 3. Tool Dependency Failures (The Wordlist Gap)
