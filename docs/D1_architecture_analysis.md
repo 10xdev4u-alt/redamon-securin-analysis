@@ -1,86 +1,80 @@
-# D1: Architecture & Agent Communication Analysis
+# D1: Comprehensive Architecture & Agent Communication Analysis
 
-## 1. Agent Architecture Map
+## 1. Executive Summary: The RedAmon Engine
+RedAmon is a state-of-the-art offensive security autonomous agent built on the **LangGraph** framework. It leverages a **ReAct (Reasoning and Acting)** loop to bridge the gap between high-level LLM reasoning and low-level tactical tool execution. The system's core innovation lies in its decoupling: the "Brain" (Orchestrator) resides in a Python/FastAPI environment, while the "Hands" (Hacking Tools) are isolated in a specialized Kali Linux Docker sandbox. Communication between these layers is standardized via the **Model Context Protocol (MCP)**.
+
+## 2. Technical Topology & Network Isolation
+The deployment architecture utilizes a multi-container Docker Compose stack to ensure process isolation and security.
 
 ```text
-[ TARGET: localhost:3090 ]
-           |
-           v
-+-----------------------------------------------------------------------+
-|                         RECON ORCHESTRATOR (Port 8010)                |
-|  (Controls the lifecycle of the 6-Phase Reconnaissance Pipeline)      |
-+-----------------------------------------------------------------------+
-           |
-           |  1. Domain Discovery (WHOIS, Subdomains, DNS)
-           |  2. Port Scanning (Naabu)
-           |  3. HTTP Probing (Httpx + Wappalyzer)
-           |  4. Resource Enum (Katana + GAU)
-           |  5. Vuln Scanning (Nuclei + MITRE Enrichment)
-           |  6. Secret Hunting (GitHub Secret Hunt)
-           v
-+---------------------------+          +--------------------------------+
-|      NEO4J DATABASE       | <------> |        POSTGRES DATABASE       |
-|  (Attack Surface Graph)   |          |    (Project & User Settings)   |
-+-------------^-------------+          +--------------------------------+
-              |
-              | (Data feeds into the Agent)
-              v
-+-----------------------------------------------------------------------+
-|                       AI PENTEST AGENT (LangGraph)                    |
-|                                                                       |
-|   [ WORKING MEMORY ] <--- (EvoGraph) ---> [ LONG-TERM MEMORY ]        |
-|   (In-Memory State)                        (Neo4j Persistence)        |
-|                                                                       |
-|      +---------------------------------------------------------+      |
-|      |  REACT LOOP: Thought -> Action (MCP Tools) -> Output    |      |
-|      +----------------------------+----------------------------+      |
-|                                   |                                   |
-|             +---------------------+---------------------+             |
-|             |                     |                     |             |
-+-------------v---------------------v---------------------v-------------+
-|    [ MCP TOOLS ]           [ LITELLM PROXY ]        [ LANGFUSE ]      |
-| (Metasploit, Hydra,       (Unified LLM Access)    (Trace & Cost       |
-|  Nmap, Search)                                      Observability)    |
-+-----------------------------------------------------------------------+
+                                     +-----------------------+
+                                     |   External Attacker   |
+                                     |   (Web UI / CLI)      |
+                                     +-----------+-----------+
+                                                 |
+                                                 | [WebSocket / JSON-RPC]
+                                                 v
++-----------------------+            +-----------------------+            +-----------------------+
+|   Persistence Layer   |            |   Orchestration Node  |            |   Execution Sandbox   |
+|                       |            |   (The RedAmon Agent) |            |   (Kali Container)    |
+|  +-----------------+  |            |  +-----------------+  |            |  +-----------------+  |
+|  |  Neo4j Graph    | <------------ |  |  LangGraph Core | <------------ |  |  MCP Tool Srv   |  |
+|  | (Attack Surface)|  |   [BOLT]   |  | (State Machine) |  |   [SSE]    |  | (Raw Binaries)  |  |
+|  +-----------------+  |            |  +-----------------+  |            |  +-----------------+  |
+|                       |            |          |            |            |          |            |
+|  +-----------------+  |            |  +-----------------+  |            |  +-----------------+  |
+|  |  Postgres SQL   | <------------ |  |  LiteLLM Proxy  | |            |  |  Naabu/Nmap/msf |  |
+|  | (Checkpoints)   |  |   [REST]   |  | (Inference RT)  | |            |  |  Nuclei/sqlmap  |  |
+|  +-----------------+  |            |  +-----------------+  |            |  +-----------------+  |
++-----------------------+            +-----------+-----------+            +-----------------------+
+                                                 |
+                                                 | [HTTPS / Tracing]
+                                                 v
+                                     +-----------------------+
+                                     |   Observability RT    |
+                                     |   (Langfuse Dashboard)|
+                                     +-----------------------+
 ```
 
-## 2. Component Analysis
+## 3. The LangGraph State Machine Deep-Dive
+The agent's "Thinking" process is not linear; it is a cyclic directed graph. Every node in the graph is a Python function that consumes the current state and returns an updated one.
 
-| Component | Role | Technology | Implementation |
-|---|---|---|---|
-| **Recon Orchestrator** | Manages the 6-phase static recon pipeline | FastAPI / Docker | `recon_orchestrator/` |
-| **Agent Orchestrator** | Dynamic ReAct agent for exploitation | LangGraph / Python | `agentic/orchestrator.py` |
-| **Attack Surface Graph** | Stores structural target data | Neo4j | `graph_db/neo4j_client.py` |
-| **EvoGraph** | Stores behavioral agent history (Memory) | Neo4j / LangGraph | `agentic/state.py` |
-| **MCP Toolset** | Sandbox for offensive tool execution | Docker / MCP | `kali-sandbox/` |
+### A. The Initialization Node
+- **Logic:** Loads the `UserLlmProvider` settings from Postgres.
+- **Guardrail Handshake:** Executes the `Target Guardrail` check. This node prevents the agent from targeting unauthorized public IPs. It resolves the target via reverse-DNS and checks against a blacklist of government and major tech domains.
+- **Context Injection:** Queries Neo4j for existing nodes associated with the `project_id`. If findings already exist, they are injected into the LLM's context window to prevent duplicate tool calls.
 
-## 3. Agent Communication & State Flow
+### B. The ReAct Loop (Think -> Act -> Observe)
+1. **The Think Node:** The Orchestrator constructs a prompt containing the **17,354-character System Instructions**. This includes the definition of all 10+ MCP tools and the 6-phase recon pipeline rules.
+2. **The Decision Branch:** The LLM outputs a `json` block. If the `action` is `use_tool`, the graph transitions to the `execute_tool` node.
+3. **The Execute Node:** This node is "Phase-Aware." It verifies if the requested tool (e.g., `sqlmap`) is allowed in the current phase (e.g., `informational`). If allowed, it initiates an MCP-SSE connection to the Kali container.
 
-RedAmon utilizes **LangGraph** to maintain a stateful conversation during the exploitation phase.
+## 4. The Model Context Protocol (MCP) & Tool Handshaking
+RedAmon uses MCP to standardize tool interaction. This solves the "Shell Escaping" nightmare common in older AI agents.
 
-### LangGraph State Schema (`AgentState`)
-- **`messages`**: Standard LangChain message history.
-- **`current_phase`**: Tracks progression (Informational -> Exploitation -> Post-Exploitation).
-- **`todo_list`**: An LLM-managed list of tasks.
-- **`execution_trace`**: A history of every `Thought -> Tool -> Output` iteration.
-- **`chain_memory`**: (EvoGraph) Structured accumulation of findings, failures, and decisions.
+### Protocol Specification:
+- **Transport:** Server-Sent Events (SSE) over HTTP.
+- **Payload Structure:** 
+  ```json
+  {
+    "method": "tools/call",
+    "params": {
+      "name": "execute_nuclei",
+      "arguments": {
+        "args": "-u http://172.18.0.8:3000 -tags sqli"
+      }
+    }
+  }
+  ```
+- **Streaming Response:** The Kali container streams the raw stdout of the tool back to the agent. This allows the user to see "Live Terminal" output in the UI while the agent is still processing.
 
-### Communication Loop
-1. **Think**: The agent analyzes the current Neo4j graph and state to decide the next action.
-2. **Act**: The agent selects an MCP tool (e.g., `metasploit_exploit`) and executes it in the `kali-sandbox`.
-3. **Observe**: The output is captured, summarized, and injected back into the `AgentState`.
-4. **Persist**: The decision and result are asynchronously written to the **EvoGraph** in Neo4j.
+## 5. Persistence & Cross-Session Memory (EvoGraph)
+RedAmon does not forget. It utilizes **EvoGraph** logic:
+- **Short-term Memory:** The LangGraph `Checkpoint` system saves the entire message history to the `conversations` table in Postgres after every node transition.
+- **Long-term Memory:** Neo4j stores the "Attack Surface." When the agent discovers a port, it creates an `(IP)-[:HAS_PORT]->(Port)` relationship. In future sessions, the agent queries the graph first:
+  `MATCH (p:Port {number: 3000}) RETURN p`
+  If data exists, it skips Nmap and moves straight to Nuclei.
 
-## 4. Dual-Memory Architecture (EvoGraph)
-
-RedAmon distinguishes between "what exists" (Recon) and "what was done" (EvoGraph).
-
-- **Short-Term Memory**: Stored in `MemorySaver` (in-memory) checkpoints. Allows the agent to resume sessions after approval or interruption.
-- **Long-Term Memory**: Stored in Neo4j. The agent can query prior `AttackChain` nodes to see which exploits worked on similar targets in previous projects, enabling **cross-session learning**.
-
-## 5. Observability Bridge (Langfuse)
-
-We have surgically integrated **Langfuse** into the `AgentOrchestrator` to capture:
-- **Traces**: Full visualization of the LangGraph node transitions.
-- **Costs**: Accurate token usage and USD cost per LLM call.
-- **Latency**: Time spent in the "Think" phase vs. "Tool Execution".
+## 6. Security Analysis: Isolation & Escaping
+- **Process Isolation:** The agent reasoning logic has NO access to the host's filesystem. It only interacts with the Kali sandbox via the MCP API.
+- **Input Sanitization:** The use of structured JSON for tool arguments ensures that the LLM cannot perform a "Prompt Injection to Shell" attack against the orchestrator.
