@@ -16,6 +16,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.memory import MemorySaver
+from langfuse import Langfuse
+from langfuse.langchain import CallbackHandler
 
 from state import (
     AgentState,
@@ -78,6 +80,24 @@ class AgentOrchestrator:
         self.neo4j_uri = os.getenv("NEO4J_URI", "bolt://localhost:7687")
         self.neo4j_user = os.getenv("NEO4J_USER", "neo4j")
         self.neo4j_password = os.getenv("NEO4J_PASSWORD")
+
+        # Langfuse Callback for D4 Observability
+        self.langfuse_public_key = os.getenv("LANGFUSE_PUBLIC_KEY")
+        self.langfuse_secret_key = os.getenv("LANGFUSE_SECRET_KEY")
+        self.langfuse_host = os.getenv("LANGFUSE_BASE_URL", "https://lang.secruin.cloud")
+
+        self.langfuse_handler = None
+        if self.langfuse_public_key and self.langfuse_secret_key:
+            # Langfuse SDK 4.0.0 needs the client initialized first to pick up secret/host correctly.
+            langfuse_client = Langfuse(
+                public_key=self.langfuse_public_key,
+                secret_key=self.langfuse_secret_key,
+                host=self.langfuse_host
+            )
+            self.langfuse_handler = CallbackHandler(
+                public_key=self.langfuse_public_key
+            )
+            logger.info(f"Langfuse Observability initialized (Host: {self.langfuse_host})")
 
         self.model_name: Optional[str] = None
         self.llm: Optional[BaseChatModel] = None
@@ -455,6 +475,10 @@ class AgentOrchestrator:
                 "messages": [HumanMessage(content=question)]
             }
 
+            # Inject Langfuse callback for observability
+            if self.langfuse_handler:
+                config["callbacks"] = config.get("callbacks", []) + [self.langfuse_handler]
+
             final_state = await self.graph.ainvoke(input_data, config)
 
             return self._build_response(final_state)
@@ -496,6 +520,10 @@ class AgentOrchestrator:
                 "user_approval_response": decision,
                 "user_modification": modification,
             }
+
+            # Inject Langfuse callback for observability
+            if self.langfuse_handler:
+                config["callbacks"] = config.get("callbacks", []) + [self.langfuse_handler]
 
             final_state = await self.graph.ainvoke(
                 update_data,
@@ -539,6 +567,10 @@ class AgentOrchestrator:
             update_data = {
                 "user_question_answer": answer,
             }
+
+            # Inject Langfuse callback for observability
+            if self.langfuse_handler:
+                config["callbacks"] = config.get("callbacks", []) + [self.langfuse_handler]
 
             final_state = await self.graph.ainvoke(
                 update_data,
@@ -651,6 +683,10 @@ class AgentOrchestrator:
 
             # Stream graph execution
             final_state = None
+            # Inject Langfuse callback for observability
+            if self.langfuse_handler:
+                config["callbacks"] = config.get("callbacks", []) + [self.langfuse_handler]
+
             async for event in self.graph.astream(input_data, config, stream_mode="values"):
                 final_state = event
                 await emit_streaming_events(event, streaming_callback)
@@ -717,6 +753,10 @@ class AgentOrchestrator:
             }
 
             final_state = None
+            # Inject Langfuse callback for observability
+            if self.langfuse_handler:
+                config["callbacks"] = config.get("callbacks", []) + [self.langfuse_handler]
+
             async for event in self.graph.astream(update_data, config, stream_mode="values"):
                 final_state = event
                 await emit_streaming_events(event, streaming_callback)
@@ -781,6 +821,10 @@ class AgentOrchestrator:
             }
 
             final_state = None
+            # Inject Langfuse callback for observability
+            if self.langfuse_handler:
+                config["callbacks"] = config.get("callbacks", []) + [self.langfuse_handler]
+
             async for event in self.graph.astream(update_data, config, stream_mode="values"):
                 final_state = event
                 await emit_streaming_events(event, streaming_callback)
@@ -841,6 +885,10 @@ class AgentOrchestrator:
 
             # Re-invoke graph from last checkpoint with empty input
             final_state = None
+            # Inject Langfuse callback for observability
+            if self.langfuse_handler:
+                config["callbacks"] = config.get("callbacks", []) + [self.langfuse_handler]
+
             async for event in self.graph.astream({}, config, stream_mode="values"):
                 final_state = event
                 await emit_streaming_events(event, streaming_callback)
